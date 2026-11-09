@@ -5,13 +5,14 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/google/uuid"
 	"cinema_queue/internal/adapters/redis"
+	"github.com/google/uuid"
 )
 
 func TestConcurrentBooking_ExactlyOneWins(t *testing.T) {
 	store := NewRedisStore(redis.NewClient("localhost:6379"))
 	svc := NewService(store)
+	movieID := uuid.NewString()
 
 	const numGoroutines = 100_000
 
@@ -26,7 +27,7 @@ func TestConcurrentBooking_ExactlyOneWins(t *testing.T) {
 		go func(userNum int) {
 			defer wg.Done()
 			_, err := svc.Book(Booking{
-				MovieID: "screen-1",
+				MovieID: movieID,
 				SeatID:  "A1",
 				UserID:  uuid.New().String(),
 			})

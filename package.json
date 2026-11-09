@@ -1,0 +1,11 @@
+{
+  "name": "cinema-queue-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "demo:record": "node scripts/record-demo.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.56.1"
+  }
+}
