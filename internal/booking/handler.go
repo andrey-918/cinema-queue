@@ -2,10 +2,13 @@ package booking
 
 import (
 	"encoding/json"
-	"log"
+	"errors"
 	"net/http"
+	"net/mail"
+	"strings"
 	"time"
 
+	"cinema_queue/internal/account"
 	"cinema_queue/internal/utils"
 )
 
@@ -17,96 +20,128 @@ func NewHandler(svc *Service) *handler {
 	return &handler{svc}
 }
 
-type holdSeatRequest struct {
-	UserID string `json:"user_id"`
-}
-
 func (h *handler) HoldSeat(w http.ResponseWriter, r *http.Request) {
-	movieID := r.PathValue("movieID")
-	seatID := r.PathValue("seatID")
+	userID := account.UserID(r.Context())
 
-	var req holdSeatRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		log.Println(err)
-		return
-	}
-
-	data := Booking{
-		UserID:  req.UserID,
-		SeatID:  seatID,
-		MovieID: movieID,
-	}
-
-	session, err := h.svc.Book(data)
+	session, err := h.svc.Book(Booking{
+		UserID:  userID,
+		SeatID:  r.PathValue("seatID"),
+		MovieID: r.PathValue("movieID"),
+	})
 	if err != nil {
-		log.Println(err)
+		writeBookingServiceError(w, err)
 		return
 	}
 
-	type holdResponse struct {
+	utils.WriteJSON(w, http.StatusCreated, struct {
 		SessionID string `json:"session_id"`
-		MovieID   string `json:"movieID"`
+		MovieID   string `json:"movie_id"`
 		SeatID    string `json:"seat_id"`
 		ExpiresAt string `json:"expires_at"`
-	}
-
-	utils.WriteJSON(w, http.StatusCreated, holdResponse{
-		SeatID:    seatID,
-		MovieID:   session.MovieID,
+	}{
 		SessionID: session.ID,
+		MovieID:   session.MovieID,
+		SeatID:    session.SeatID,
 		ExpiresAt: session.ExpiresAt.Format(time.RFC3339),
 	})
 }
 
 func (h *handler) ListSeats(w http.ResponseWriter, r *http.Request) {
-	movieID := r.PathValue("movieID")
-
-	bookings := h.svc.ListBookings(movieID)
-
-	seats := make([]seatInfo, 0, len(bookings))
-	for _, b := range bookings {
-		seats = append(seats, seatInfo{
-			SeatID:    b.SeatID,
-			UserID:    b.UserID,
-			Booked:    true,
-			Confirmed: b.Status == "confirmed",
-		})
+	bookings, err := h.svc.ListBookings(r.Context(), r.PathValue("movieID"))
+	if err != nil {
+		writeBookingError(w, http.StatusInternalServerError, "не удалось загрузить места")
+		return
 	}
 
+	userID := account.UserID(r.Context())
+	seats := make([]seatInfo, 0, len(bookings))
+	for _, booking := range bookings {
+		seats = append(seats, seatInfo{
+			SeatID:    booking.SeatID,
+			IsMine:    userID != "" && booking.UserID == userID,
+			Booked:    true,
+			Confirmed: booking.Status == "confirmed",
+		})
+	}
 	utils.WriteJSON(w, http.StatusOK, seats)
 }
 
-type seatInfo struct {
-	SeatID    string `json:"seat_id"`
-	UserID    string `json:"user_id"`
-	Booked    bool   `json:"booked"`
-	Confirmed bool   `json:"confirmed"`
+func (h *handler) ListMyTickets(w http.ResponseWriter, r *http.Request) {
+	bookings, err := h.svc.ListUserBookings(r.Context(), account.UserID(r.Context()), account.UserEmail(r.Context()))
+	if err != nil {
+		writeBookingError(w, http.StatusInternalServerError, "не удалось загрузить билеты")
+		return
+	}
+
+	tickets := make([]ticketResponse, 0, len(bookings))
+	for _, booking := range bookings {
+		tickets = append(tickets, ticketResponse{
+			MovieID: booking.MovieID,
+			SeatID:  booking.SeatID,
+			Status:  booking.Status,
+		})
+	}
+	utils.WriteJSON(w, http.StatusOK, tickets)
 }
 
 func (h *handler) ConfirmSession(w http.ResponseWriter, r *http.Request) {
-	sessionID := r.PathValue("sessionID")
-
-	var req holdSeatRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		return
+	userID := account.UserID(r.Context())
+	var req struct {
+		Name  string `json:"name"`
+		Email string `json:"email"`
+	}
+	if userID == "" {
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
+			writeBookingError(w, http.StatusBadRequest, "укажите имя и email для бронирования")
+			return
+		}
+		req.Name = strings.TrimSpace(req.Name)
+		req.Email = strings.ToLower(strings.TrimSpace(req.Email))
+		if err := validateGuestContact(req.Name, req.Email); err != nil {
+			writeBookingError(w, http.StatusBadRequest, err.Error())
+			return
+		}
 	}
 
-	if req.UserID == "" {
-		return
-	}
-
-	session, err := h.svc.ConfirmSeat(r.Context(), sessionID, req.UserID)
+	session, err := h.svc.ConfirmSeat(
+		r.Context(),
+		r.PathValue("sessionID"),
+		userID,
+		req.Name,
+		req.Email,
+	)
 	if err != nil {
+		writeBookingServiceError(w, err)
 		return
 	}
-
 	utils.WriteJSON(w, http.StatusOK, sessionResponse{
 		SessionID: session.ID,
 		MovieID:   session.MovieID,
 		SeatID:    session.SeatID,
-		UserID:    req.UserID,
+		UserID:    session.UserID,
 		Status:    session.Status,
 	})
+}
+
+func (h *handler) ReleaseSession(w http.ResponseWriter, r *http.Request) {
+	if err := h.svc.ReleaseSeat(r.Context(), r.PathValue("sessionID"), account.UserID(r.Context())); err != nil {
+		writeBookingServiceError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type seatInfo struct {
+	SeatID    string `json:"seat_id"`
+	IsMine    bool   `json:"is_mine"`
+	Booked    bool   `json:"booked"`
+	Confirmed bool   `json:"confirmed"`
+}
+
+type ticketResponse struct {
+	MovieID string `json:"movie_id"`
+	SeatID  string `json:"seat_id"`
+	Status  string `json:"status"`
 }
 
 type sessionResponse struct {
@@ -115,26 +150,35 @@ type sessionResponse struct {
 	SeatID    string `json:"seat_id"`
 	UserID    string `json:"user_id"`
 	Status    string `json:"status"`
-	ExpiresAt string `json:"expires_at,omitempty"`
 }
 
-func (h *handler) ReleaseSession(w http.ResponseWriter, r *http.Request) {
-	sessionID := r.PathValue("sessionID")
-
-	var req holdSeatRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		log.Println(err)
-		return
+func writeBookingServiceError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, ErrSeatAlreadyBooked), errors.Is(err, ErrBookingAlreadyConfirmed):
+		writeBookingError(w, http.StatusConflict, "это место уже занято или бронь уже подтверждена")
+	case errors.Is(err, ErrBookingOwnerMismatch):
+		writeBookingError(w, http.StatusForbidden, "эта бронь принадлежит другому пользователю")
+	case errors.Is(err, ErrSessionNotFound):
+		writeBookingError(w, http.StatusNotFound, "бронь не найдена или время резерва истекло")
+	default:
+		writeBookingError(w, http.StatusInternalServerError, "не удалось выполнить операцию с бронью")
 	}
-	if req.UserID == "" {
-		return
-	}
+}
 
-	err := h.svc.ReleaseSeat(r.Context(), sessionID, req.UserID)
-	if err != nil {
-		log.Println(err)
-		return
-	}
+func writeBookingError(w http.ResponseWriter, status int, message string) {
+	utils.WriteJSON(w, status, map[string]string{"error": message})
+}
 
-	w.WriteHeader(http.StatusNoContent)
+func validateGuestContact(name, email string) error {
+	if name == "" || len(name) > 100 {
+		return errors.New("имя должно содержать от 1 до 100 символов")
+	}
+	if len(email) > 254 {
+		return errors.New("email слишком длинный")
+	}
+	parsed, err := mail.ParseAddress(email)
+	if err != nil || parsed.Address != email {
+		return errors.New("укажите корректный email")
+	}
+	return nil
 }

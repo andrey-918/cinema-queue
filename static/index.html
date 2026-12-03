@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Cinema queue</title>
+    <title>Кино рядом — билеты в кино</title>
     <style>
       :root {
         --bg: #f6f7fb;
@@ -329,6 +329,912 @@
         color: var(--danger);
       }
 
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+
+      .account-panel,
+      .auth-panel {
+        max-width: 620px;
+        margin: 0 auto 1.25rem;
+        padding: 1rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+
+      .account-panel h2,
+      .auth-panel h2 {
+        margin-bottom: 0.8rem;
+        font-size: 1rem;
+      }
+
+      .account-form {
+        display: grid;
+        gap: 0.65rem;
+      }
+
+      .account-form label {
+        display: grid;
+        gap: 0.3rem;
+        color: var(--text-muted);
+        font-size: 0.75rem;
+      }
+
+      .account-form input {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.6rem;
+        font: inherit;
+        color: var(--text);
+      }
+
+      .account-actions {
+        display: flex;
+        gap: 0.6rem;
+        margin-top: 0.7rem;
+      }
+
+      .btn--secondary {
+        background: var(--surface-2);
+        color: var(--text);
+        border-color: var(--border);
+      }
+
+      .ticket-list {
+        display: grid;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+      }
+
+      .ticket-item {
+        padding: 0.7rem;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 0.8rem;
+      }
+
+      .account-message {
+        margin-top: 0.6rem;
+        font-size: 0.8rem;
+      }
+
+      .account-message.error {
+        color: var(--danger);
+      }
+
+      .account-message.success {
+        color: #16a34a;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      :root {
+        color-scheme: dark;
+        --bg: #101113;
+        --surface: #191a1e;
+        --surface-2: #222328;
+        --border: rgba(255, 255, 255, 0.09);
+        --text: #f5f2eb;
+        --text-muted: #a4a3a0;
+        --accent: #d7fa69;
+        --danger: #ff776f;
+        --available: #292a2f;
+        --available-border: rgba(255, 255, 255, 0.09);
+        --available-hover: #383a40;
+        --held-mine: #d7fa69;
+        --held-other: #77777e;
+        --confirmed: #df706a;
+        --font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      body {
+        background:
+          radial-gradient(ellipse at 82% -12%, rgba(119, 89, 63, 0.18), transparent 34rem),
+          radial-gradient(ellipse at -12% 35%, rgba(113, 120, 71, 0.08), transparent 28rem),
+          var(--bg);
+        padding: 0 1.5rem 4rem;
+        font-family: var(--font);
+        letter-spacing: -0.015em;
+      }
+
+      header {
+        max-width: 1240px;
+        min-height: 82px;
+        margin-bottom: 3rem;
+        padding: 1rem 0;
+        border-bottom-color: var(--border);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        color: var(--text);
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 40px;
+        height: 40px;
+        place-items: center;
+        border-radius: 13px;
+        background: var(--accent);
+        color: #141510;
+        font-size: 1.2rem;
+        font-weight: 900;
+        transform: rotate(-5deg);
+      }
+
+      header h1 {
+        font-size: 1.04rem;
+        letter-spacing: -0.04em;
+      }
+
+      .brand-caption {
+        display: block;
+        margin-top: 0.15rem;
+        color: var(--text-muted);
+        font-size: 0.68rem;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+      }
+
+      .header-actions {
+        gap: 0.7rem;
+      }
+
+      .user-id {
+        overflow: hidden;
+        max-width: 220px;
+        border: 0;
+        background: transparent;
+        text-overflow: ellipsis;
+      }
+
+      .btn {
+        min-height: 44px;
+        padding: 0.7rem 1rem;
+        border: 0;
+        border-radius: 12px;
+        font-family: var(--font);
+        font-size: 0.82rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .btn:hover {
+        opacity: 1;
+        box-shadow: 0 8px 26px rgba(0, 0, 0, 0.2);
+      }
+
+      .btn:focus-visible,
+      .movie-card:focus-visible,
+      .seat:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+
+      .btn--confirm {
+        background: var(--accent);
+        color: #171912;
+      }
+
+      .btn--secondary {
+        border: 1px solid var(--border);
+        background: #1b1c20;
+        color: var(--text);
+      }
+
+      .btn--release {
+        background: rgba(255, 119, 111, 0.13);
+        color: #ff9a94;
+      }
+
+      .auth-panel,
+      .account-panel,
+      .screen-area,
+      .checkout {
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        background: linear-gradient(145deg, rgba(255,255,255,0.035), transparent 48%), var(--surface);
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.2);
+      }
+
+      .auth-panel {
+        display: grid;
+        max-width: 1040px;
+        min-height: 490px;
+        grid-template-columns: 1fr 0.92fr;
+        gap: 2rem;
+        align-items: center;
+        margin: 4vh auto 8vh;
+        padding: 2rem;
+      }
+
+      .auth-showcase {
+        position: relative;
+        display: flex;
+        min-height: 420px;
+        overflow: hidden;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 2.2rem;
+        border-radius: 18px;
+        background:
+          radial-gradient(ellipse at 70% 22%, rgba(238, 199, 136, 0.5), transparent 14%),
+          radial-gradient(ellipse at 67% 26%, rgba(231, 153, 94, 0.28), transparent 31%),
+          linear-gradient(150deg, transparent 34%, rgba(11, 12, 14, 0.35) 70%),
+          linear-gradient(145deg, #654f3e, #272522 58%, #17181b);
+      }
+
+      .auth-showcase::before,
+      .auth-showcase::after {
+        position: absolute;
+        content: "";
+        pointer-events: none;
+      }
+
+      .auth-showcase::before {
+        top: 12%;
+        right: 12%;
+        width: 190px;
+        height: 190px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 50%;
+        box-shadow: 0 0 0 22px rgba(255,255,255,0.025), 0 0 0 48px rgba(255,255,255,0.02);
+      }
+
+      .auth-showcase::after {
+        right: -8%;
+        bottom: -34%;
+        width: 110%;
+        height: 60%;
+        border-radius: 50%;
+        background: linear-gradient(160deg, rgba(215,250,105,0.65), rgba(215,250,105,0.02) 60%);
+        filter: blur(1px);
+        transform: rotate(-12deg);
+      }
+
+      .showcase-kicker,
+      .showcase-title,
+      .showcase-copy {
+        position: relative;
+        z-index: 1;
+      }
+
+      .showcase-kicker,
+      .eyebrow {
+        color: var(--accent);
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+      }
+
+      .showcase-title {
+        max-width: 400px;
+        margin: 0.8rem 0;
+        font-size: clamp(2.2rem, 4vw, 3.8rem);
+        font-weight: 750;
+        letter-spacing: -0.075em;
+        line-height: 0.98;
+      }
+
+      .showcase-copy {
+        max-width: 330px;
+        color: rgba(255,255,255,0.72);
+        font-size: 0.92rem;
+        line-height: 1.6;
+      }
+
+      .auth-form-wrap {
+        max-width: 390px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 1rem;
+      }
+
+      .auth-panel h2,
+      .account-panel h2 {
+        margin-bottom: 0.45rem;
+        font-size: 1.65rem;
+        letter-spacing: -0.06em;
+      }
+
+      .auth-subtitle {
+        margin-bottom: 1.7rem;
+        color: var(--text-muted);
+        font-size: 0.88rem;
+        line-height: 1.5;
+      }
+
+      .account-form {
+        gap: 1rem;
+      }
+
+      .account-form label {
+        gap: 0.5rem;
+        color: #c8c6c1;
+        font-size: 0.76rem;
+        font-weight: 650;
+      }
+
+      .account-form input {
+        min-height: 48px;
+        padding: 0.8rem 0.9rem;
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 11px;
+        background: #121316;
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 0.88rem;
+      }
+
+      .account-form input::placeholder {
+        color: #68696e;
+      }
+
+      .account-actions {
+        gap: 0.7rem;
+        margin-top: 0.3rem;
+      }
+
+      .account-actions .btn {
+        min-height: 48px;
+      }
+
+      .auth-panel .account-message {
+        min-height: 1rem;
+      }
+
+      .account-panel {
+        max-width: 900px;
+        margin: 0 auto 2rem;
+        padding: 2rem;
+      }
+
+      .account-panel > h2:not(:first-child) {
+        margin-top: 0 !important;
+      }
+
+      .account-panel > .account-form + .account-message + h2 {
+        margin-top: 2rem !important;
+      }
+
+      .account-panel > .account-form {
+        max-width: 520px;
+      }
+
+      .account-panel > .account-form > .btn {
+        max-width: 240px;
+      }
+
+      .ticket-list {
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      }
+
+      .ticket-item {
+        padding: 1rem;
+        border-color: var(--border);
+        border-radius: 14px;
+        background: #121316;
+        color: var(--text);
+        line-height: 1.5;
+      }
+
+      .movies {
+        max-width: 1240px;
+        justify-content: flex-start;
+        gap: 0.8rem;
+        margin: 0 auto 2rem;
+      }
+
+      .catalog-heading {
+        display: flex;
+        max-width: 1240px;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 1rem;
+        margin: 0 auto 1.2rem;
+      }
+
+      .catalog-heading h2,
+      .screen-heading h2 {
+        margin-top: 0.4rem;
+        font-size: clamp(1.35rem, 3vw, 2rem);
+        letter-spacing: -0.06em;
+      }
+
+      .catalog-heading > div > p:last-child {
+        margin-top: 0.45rem;
+        color: var(--text-muted);
+        font-size: 0.83rem;
+      }
+
+      .catalog-note {
+        padding-bottom: 0.25rem;
+        color: #777980;
+        font-size: 0.65rem;
+        font-weight: 750;
+        letter-spacing: 0.13em;
+      }
+
+      .movie-card {
+        position: relative;
+        min-width: 190px;
+        overflow: hidden;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--border);
+        border-radius: 15px;
+        background: linear-gradient(145deg, #232428, #191a1e);
+        color: var(--text);
+        text-align: left;
+        transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+      }
+
+      .movie-card::after {
+        position: absolute;
+        top: -25px;
+        right: -17px;
+        width: 84px;
+        height: 120px;
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 45%;
+        content: "";
+        transform: rotate(27deg);
+      }
+
+      .movie-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(215, 250, 105, 0.35);
+        background: #23252a;
+        box-shadow: none;
+      }
+
+      .movie-card.selected {
+        border-color: var(--accent);
+        background: linear-gradient(145deg, rgba(215,250,105,0.12), #20211e 70%);
+        box-shadow: 0 0 0 1px rgba(215,250,105,0.1);
+      }
+
+      .movie-card h3 {
+        position: relative;
+        z-index: 1;
+        max-width: 210px;
+        margin-bottom: 0.55rem;
+        font-size: 0.9rem;
+        font-weight: 700;
+        line-height: 1.35;
+      }
+
+      .movie-card p {
+        position: relative;
+        z-index: 1;
+        color: var(--text-muted);
+        font-family: var(--font);
+        font-size: 0.7rem;
+      }
+
+      .content {
+        max-width: 1240px;
+        justify-content: stretch;
+        gap: 1.1rem;
+        align-items: stretch;
+      }
+
+      .screen-area {
+        max-width: none;
+        min-width: 0;
+        flex: 1 1 620px;
+        padding: clamp(1.2rem, 3vw, 2.2rem);
+      }
+
+      .screen-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 2rem;
+      }
+
+      .screen-heading h2 {
+        font-size: clamp(1.1rem, 2.6vw, 1.5rem);
+      }
+
+      .screen-label {
+        flex: 0 0 auto;
+        margin: 0;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: #202126;
+        color: var(--text-muted);
+        font-family: var(--font);
+        font-size: 0.68rem;
+        font-weight: 750;
+        letter-spacing: 0.18em;
+      }
+
+      .screen-bar {
+        height: 38px;
+        margin: 0 auto 2.5rem;
+        max-width: 78%;
+        border-top: 2px solid rgba(215,250,105,0.7);
+        border-radius: 50%;
+        background: linear-gradient(180deg, rgba(215,250,105,0.1), transparent 75%);
+        filter: drop-shadow(0 -5px 13px rgba(215,250,105,0.2));
+      }
+
+      .seat-grid {
+        gap: 0.65rem;
+        overflow-x: auto;
+        padding: 0.25rem 0 0.9rem;
+      }
+
+      .seat-row {
+        gap: clamp(0.35rem, 1vw, 0.65rem);
+      }
+
+      .row-label {
+        width: 1.5rem;
+        color: #777980;
+        font-family: var(--font);
+        font-size: 0.67rem;
+        font-weight: 700;
+      }
+
+      .seat {
+        width: clamp(30px, 4vw, 39px);
+        height: clamp(27px, 3.5vw, 35px);
+        border: 1px solid var(--available-border);
+        border-radius: 9px 9px 5px 5px;
+        background: var(--available);
+        color: #c4c4c0;
+        font-family: var(--font);
+        font-size: 0.65rem;
+        font-weight: 650;
+      }
+
+      .seat:hover:not(.seat--held-mine):not(.seat--held-other):not(.seat--confirmed) {
+        border-color: var(--accent);
+        background: #3a3d32;
+        box-shadow: 0 0 16px rgba(215,250,105,0.16);
+        transform: translateY(-2px);
+      }
+
+      .seat--held-mine {
+        border-color: var(--held-mine);
+        background: var(--held-mine);
+        color: #171912;
+      }
+
+      .seat--held-other {
+        border-color: #686970;
+        background: #686970;
+        color: #fff;
+      }
+
+      .seat--confirmed {
+        border-color: var(--confirmed);
+        background: var(--confirmed);
+        color: #fff;
+      }
+
+      .legend {
+        justify-content: flex-start;
+        gap: 1.1rem;
+        margin-top: 1.5rem;
+      }
+
+      .legend-item {
+        color: var(--text-muted);
+        font-family: var(--font);
+        font-size: 0.7rem;
+      }
+
+      .legend-swatch {
+        width: 12px;
+        height: 12px;
+        border: 0;
+        border-radius: 4px;
+      }
+
+      #checkoutArea {
+        width: 300px;
+        flex: 0 0 300px;
+      }
+
+      .checkout {
+        position: sticky;
+        top: 1.5rem;
+        width: 100%;
+        padding: 1.4rem;
+      }
+
+      .checkout h3 {
+        margin-bottom: 1rem;
+        color: var(--text);
+        font-size: 1.1rem;
+        letter-spacing: -0.04em;
+      }
+
+      .checkout-info {
+        margin-bottom: 0.7rem;
+        color: var(--text);
+        font-size: 0.82rem;
+      }
+
+      .checkout-info span {
+        color: var(--text-muted);
+      }
+
+      .timer {
+        margin: 1.3rem 0;
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+        font-size: 2rem;
+        letter-spacing: -0.06em;
+      }
+
+      .timer.urgent {
+        color: var(--danger);
+      }
+
+      .checkout-buttons {
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+
+      .status-msg.success {
+        color: var(--accent);
+      }
+
+      .status-msg.error,
+      .account-message.error {
+        color: var(--danger);
+      }
+
+      .account-message.success {
+        color: var(--accent);
+      }
+
+      .field-hint {
+        color: #85858b;
+        font-weight: 450;
+      }
+
+      .guest-checkout {
+        display: grid;
+        gap: 0.8rem;
+        margin: 1.1rem 0;
+        padding: 1rem;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: #131417;
+      }
+
+      .guest-checkout p {
+        color: var(--text-muted);
+        font-size: 0.76rem;
+        line-height: 1.55;
+      }
+
+      .guest-checkout-note {
+        margin: 0.75rem 0;
+        color: var(--text-muted);
+        font-size: 0.72rem;
+        line-height: 1.5;
+      }
+
+      .guest-checkout label {
+        display: grid;
+        gap: 0.4rem;
+        color: #c8c6c1;
+        font-size: 0.74rem;
+        font-weight: 650;
+      }
+
+      .guest-checkout input {
+        min-height: 44px;
+        width: 100%;
+        padding: 0.65rem 0.75rem;
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 10px;
+        background: #1b1c20;
+        color: var(--text);
+        font: inherit;
+        font-size: 0.82rem;
+      }
+
+      .guest-notice {
+        max-width: 1240px;
+        margin: -0.5rem auto 1.2rem;
+        padding: 0.85rem 1rem;
+        border: 1px solid rgba(215,250,105,0.16);
+        border-radius: 12px;
+        background: rgba(215,250,105,0.055);
+        color: #c9cbbd;
+        font-size: 0.78rem;
+        line-height: 1.55;
+      }
+
+      .guest-notice strong {
+        color: var(--accent);
+      }
+
+      .guest-entry {
+        display: block;
+        margin: 1.1rem auto 0;
+        border: 0;
+        background: transparent;
+        color: var(--text-muted);
+        font: inherit;
+        font-size: 0.8rem;
+        cursor: pointer;
+      }
+
+      .guest-entry span {
+        margin-left: 0.25rem;
+        color: var(--accent);
+      }
+
+      .guest-entry:hover {
+        color: var(--text);
+      }
+
+      @media (max-width: 820px) {
+        body {
+          padding: 0 1rem 2rem;
+        }
+
+        header {
+          min-height: 72px;
+          margin-bottom: 2rem;
+        }
+
+        .auth-panel {
+          grid-template-columns: 1fr;
+          gap: 0.5rem;
+          margin-top: 1rem;
+          padding: 1rem;
+        }
+
+        .auth-showcase {
+          min-height: 270px;
+          padding: 1.5rem;
+        }
+
+        .auth-form-wrap {
+          padding: 1.3rem 0.5rem 0.5rem;
+        }
+
+        .account-panel {
+          padding: 1.3rem;
+        }
+
+        .catalog-heading {
+          align-items: flex-start;
+        }
+
+        .catalog-note {
+          display: none;
+        }
+
+        .movies {
+          justify-content: flex-start;
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          padding: 0.1rem 0.1rem 0.8rem;
+        }
+
+        .movie-card {
+          min-width: min(74vw, 260px);
+        }
+
+        .content {
+          gap: 1rem;
+        }
+
+        .screen-area {
+          flex-basis: 100%;
+          padding: 1.1rem 0.65rem;
+        }
+
+        #checkoutArea {
+          width: 100%;
+          flex: 1 1 100%;
+        }
+
+        .checkout {
+          position: static;
+          width: 100%;
+        }
+
+        .checkout-buttons {
+          flex-direction: row;
+        }
+
+        .legend {
+          gap: 0.7rem;
+          padding: 0 0.4rem;
+        }
+      }
+
+      @media (max-width: 480px) {
+        body {
+          padding-right: 0.75rem;
+          padding-left: 0.75rem;
+        }
+
+        header {
+          align-items: flex-start;
+        }
+
+        header h1 {
+          font-size: 0.9rem;
+        }
+
+        .brand-mark {
+          width: 34px;
+          height: 34px;
+          border-radius: 11px;
+        }
+
+        .brand-caption {
+          font-size: 0.6rem;
+        }
+
+        .header-actions {
+          flex-wrap: wrap;
+          justify-content: flex-end;
+          gap: 0.35rem;
+        }
+
+        .user-id {
+          width: 100%;
+          max-width: 150px;
+          padding: 0;
+          text-align: right;
+        }
+
+        .header-actions .btn {
+          min-height: 36px;
+          padding: 0.5rem 0.7rem;
+          font-size: 0.7rem;
+        }
+
+        .seat-row {
+          gap: 0.28rem;
+        }
+
+        .row-label {
+          width: 1rem;
+        }
+
+        .seat {
+          width: 29px;
+          height: 27px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+
       @media (max-width: 820px) {
         header {
           padding-bottom: 0.75rem;
@@ -354,19 +1260,345 @@
           width: 100%;
         }
       }
+
+      .header-actions {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .movies {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+        overflow: visible;
+      }
+
+      .movie-card {
+        display: flex;
+        min-width: 0;
+        min-height: 116px;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 1.1rem;
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .movie-card-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+      }
+
+      .movie-card-cta {
+        color: var(--accent) !important;
+        font-weight: 750;
+      }
+
+      .movie-card.selected .movie-card-cta {
+        color: var(--text) !important;
+      }
+
+      .ticket-dialog {
+        width: min(560px, calc(100vw - 2rem));
+        max-width: none;
+        max-height: min(88dvh, 760px);
+        margin: auto;
+        overflow: auto;
+        padding: clamp(1.1rem, 4vw, 1.8rem);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        background: #191a1e;
+        color: var(--text);
+        box-shadow: 0 30px 100px rgba(0, 0, 0, 0.6);
+      }
+
+      .ticket-dialog::backdrop {
+        background: rgba(8, 9, 11, 0.76);
+        backdrop-filter: blur(8px);
+      }
+
+      .ticket-dialog-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+      }
+
+      .ticket-dialog-header h2 {
+        margin-top: 0.35rem;
+        font-size: 1.5rem;
+        letter-spacing: -0.06em;
+      }
+
+      .dialog-close {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        background: #24252a;
+        color: var(--text);
+        font-size: 1.6rem;
+        cursor: pointer;
+      }
+
+      .ticket-dialog .ticket-list {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.65rem;
+      }
+
+      .ticket-item {
+        display: flex;
+        width: 100%;
+        min-height: 74px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.9rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: #222328;
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .ticket-item:hover {
+        border-color: rgba(215, 250, 105, 0.4);
+        background: #292a2f;
+      }
+
+      .ticket-item strong {
+        display: block;
+        font-size: 0.88rem;
+      }
+
+      .ticket-item span {
+        display: block;
+        margin-top: 0.3rem;
+        color: var(--text-muted);
+        font-size: 0.76rem;
+      }
+
+      .ticket-item-arrow {
+        flex: 0 0 auto;
+        color: var(--accent);
+        font-size: 1.2rem;
+      }
+
+      .ticket-empty {
+        padding: 2rem 1rem;
+        border: 1px dashed rgba(255,255,255,0.14);
+        border-radius: 14px;
+        color: var(--text-muted);
+        text-align: center;
+        line-height: 1.6;
+      }
+
+      .ticket-back {
+        margin-bottom: 1rem;
+        border: 0;
+        background: transparent;
+        color: var(--accent);
+        font: inherit;
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .ticket-pass {
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        padding: clamp(1rem, 4vw, 1.6rem);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        background: #222328;
+        text-align: center;
+      }
+
+      .ticket-pass-info h3 {
+        margin: 0.55rem 0 0.25rem;
+        font-size: 1.15rem;
+        line-height: 1.35;
+      }
+
+      .ticket-pass-info > p:last-child {
+        color: var(--text-muted);
+        font-size: 0.86rem;
+      }
+
+      .ticket-qr-frame {
+        display: grid;
+        width: min(280px, 75vw);
+        aspect-ratio: 1;
+        place-items: center;
+        overflow: hidden;
+        margin-top: 1.2rem;
+        border-radius: 16px;
+        background: #fff;
+      }
+
+      .ticket-qr-frame img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 52%;
+      }
+
+      .ticket-qr-caption {
+        margin-top: 0.85rem;
+        color: var(--text-muted);
+        font-size: 0.74rem;
+      }
+
+      @media (max-width: 820px) {
+        .movies {
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        }
+      }
+
+      @media (max-width: 560px) {
+        .header-actions {
+          gap: 0.3rem;
+        }
+
+        .header-actions .btn {
+          padding: 0.48rem 0.62rem;
+          font-size: 0.67rem;
+        }
+
+        .movies {
+          grid-template-columns: 1fr;
+          gap: 0.55rem;
+        }
+
+        .movie-card {
+          min-height: 102px;
+          padding: 0.9rem 1rem;
+        }
+
+        .ticket-dialog {
+          width: calc(100vw - 1rem);
+          max-height: 92dvh;
+          padding: 1rem;
+          border-radius: 20px;
+        }
+
+        .ticket-qr-frame {
+          width: min(250px, 70vw);
+        }
+      }
     </style>
   </head>
   <body>
     <header>
-      <h1>Бронирование билетов</h1>
-      <div class="user-id" id="userBadge"></div>
+      <a class="brand" href="/" aria-label="Кино рядом — на главную">
+        <span class="brand-mark" aria-hidden="true">К</span>
+        <span>
+          <h1>Кино рядом</h1>
+          <span class="brand-caption">Твой вечер начинается здесь</span>
+        </span>
+      </a>
+      <div class="header-actions">
+        <div class="user-id" id="userBadge" hidden></div>
+        <button class="btn btn--secondary" id="authToggle" hidden>Войти</button>
+        <button class="btn btn--secondary" id="sessionsToggle" hidden>Сеансы</button>
+        <button class="btn btn--secondary" id="ticketsToggle" hidden>Мои билеты</button>
+        <button class="btn btn--secondary" id="accountToggle" hidden>Мой аккаунт</button>
+        <button class="btn btn--secondary" id="logoutButton" hidden>Выйти</button>
+      </div>
     </header>
 
-    <div class="movies" id="movieList"></div>
+    <section class="auth-panel" id="authPanel">
+      <div class="auth-showcase">
+        <span class="showcase-kicker">Большой экран. Большие истории.</span>
+        <p class="showcase-title">Вечер, который запомнится.</p>
+        <p class="showcase-copy">Выбирай фильм, занимай любимое место и оставь остальное нам.</p>
+      </div>
+      <div class="auth-form-wrap">
+        <p class="eyebrow">Рады видеть</p>
+        <h2 id="authTitle">Вход в аккаунт</h2>
+        <p class="auth-subtitle">Войди, чтобы выбрать места и сохранить билеты в своём аккаунте.</p>
+        <form class="account-form" id="authForm">
+          <label id="authNameField" hidden>
+            Имя
+            <input name="name" autocomplete="name" maxlength="100" placeholder="Как к тебе обращаться" />
+          </label>
+          <label>
+            Email
+            <input name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+          </label>
+          <label>
+            Пароль
+            <input name="password" type="password" autocomplete="current-password" placeholder="Не короче 8 символов" minlength="8" required />
+          </label>
+          <div class="account-actions">
+            <button class="btn btn--confirm" id="authSubmit" type="submit">Войти</button>
+            <button class="btn btn--secondary" id="authModeToggle" type="button">Создать аккаунт</button>
+          </div>
+        </form>
+        <div class="account-message error" id="authMessage" role="status"></div>
+        <button class="guest-entry" id="guestEntry" type="button">Продолжить без аккаунта <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <section class="account-panel" id="accountPanel" hidden>
+      <p class="eyebrow">Личный кабинет</p>
+      <h2>Твои данные</h2>
+      <p class="auth-subtitle">Здесь можно обновить данные своего аккаунта.</p>
+      <form class="account-form" id="profileForm">
+        <label>
+          Имя
+          <input name="name" autocomplete="name" maxlength="100" required />
+        </label>
+        <label>
+          Email
+          <input name="email" type="email" autocomplete="email" required />
+        </label>
+        <label>
+          Текущий пароль <span class="field-hint">нужен для смены пароля</span>
+          <input name="current_password" type="password" autocomplete="current-password" />
+        </label>
+        <label>
+          Новый пароль <span class="field-hint">оставь пустым, чтобы не менять</span>
+          <input name="password" type="password" autocomplete="new-password" minlength="8" />
+        </label>
+        <button class="btn btn--confirm" type="submit">Сохранить данные</button>
+      </form>
+      <div class="account-message" id="profileMessage"></div>
+    </section>
+
+    <p class="guest-notice" id="guestNotice" hidden>
+      Билеты можно оформить без аккаунта. Укажи имя и email при подтверждении брони — билеты появятся в аккаунте, если позже войдёшь или зарегистрируешься с этой почтой. Email не проверяется.
+    </p>
+    <section class="catalog-heading" id="catalogHeading" hidden>
+      <div>
+        <p class="eyebrow">СЕАНСЫ НА БОЛЬШОМ ЭКРАНЕ</p>
+        <h2>Выбери фильм и место</h2>
+        <p>Нажми на фильм, чтобы увидеть свободные места в зале.</p>
+      </div>
+      <span class="catalog-note">ТВОЙ ВЕЧЕР · ТВОИ ПРАВИЛА</span>
+    </section>
+    <div class="movies" id="movieList" hidden></div>
 
     <div class="content" id="mainContent" style="display: none">
       <div class="screen-area">
-        <div class="screen-label">Экран</div>
+        <div class="screen-heading">
+          <div>
+            <p class="eyebrow">ВЫБОР МЕСТ</p>
+            <h2 id="selectedMovieName">Выбери фильм</h2>
+          </div>
+          <span class="screen-label">ЭКРАН</span>
+        </div>
         <div class="screen-bar"></div>
         <div class="seat-grid" id="seatGrid"></div>
         <div class="legend">
@@ -403,11 +1635,35 @@
       <div id="checkoutArea"></div>
     </div>
 
+    <dialog class="ticket-dialog" id="ticketDialog" aria-labelledby="ticketDialogTitle">
+      <div class="ticket-dialog-header">
+        <div>
+          <p class="eyebrow">ТВОИ ПОКУПКИ</p>
+          <h2 id="ticketDialogTitle">Мои билеты</h2>
+        </div>
+        <button class="dialog-close" id="ticketDialogClose" type="button" aria-label="Закрыть">×</button>
+      </div>
+      <div class="ticket-list" id="ticketList"></div>
+      <section class="ticket-detail" id="ticketDetail" hidden>
+        <button class="ticket-back" id="ticketBack" type="button">← Все билеты</button>
+        <div class="ticket-pass">
+          <div class="ticket-pass-info">
+            <p class="eyebrow">ЭЛЕКТРОННЫЙ БИЛЕТ</p>
+            <h3 id="ticketMovieTitle"></h3>
+            <p id="ticketSeatLabel"></p>
+          </div>
+          <div class="ticket-qr-frame">
+            <img src="/images/telegram-qr.jpg" alt="QR-код Telegram @ANDREY_918" />
+          </div>
+          <p class="ticket-qr-caption">QR для связи в Telegram · @ANDREY_918</p>
+        </div>
+      </section>
+    </dialog>
+
     <script>
       (function () {
-        const userID = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
-        document.getElementById("userBadge").textContent = "user: " + userID;
-
+        let currentUser = null;
+        let authMode = "login";
         let movies = [];
         let selectedMovie = null;
         let activeSession = null; // { sessionID, movieID, seatID, expiresAt }
@@ -424,10 +1680,261 @@
           if (body) opts.body = JSON.stringify(body);
           return fetch(path, opts).then(function (r) {
             if (r.status === 204) return null;
-            return r.json().then(function (data) {
+            return r.json().catch(function () {
+              return {};
+            }).then(function (data) {
               if (!r.ok) throw new Error(data.error || "request failed");
               return data;
             });
+          });
+        }
+
+        function setAuthenticatedUser(user) {
+          currentUser = user;
+          if (document.getElementById("ticketDialog").open) {
+            document.getElementById("ticketDialog").close();
+          }
+          document.getElementById("authPanel").hidden = true;
+          document.getElementById("accountPanel").hidden = true;
+          document.getElementById("guestNotice").hidden = true;
+          document.getElementById("catalogHeading").hidden = false;
+          document.getElementById("movieList").hidden = false;
+          document.getElementById("userBadge").hidden = false;
+          document.getElementById("userBadge").textContent =
+            user.name + " (" + user.email + ")";
+          document.getElementById("accountToggle").hidden = false;
+          document.getElementById("authToggle").hidden = true;
+          document.getElementById("sessionsToggle").hidden = false;
+          document.getElementById("ticketsToggle").hidden = false;
+          document.getElementById("logoutButton").hidden = false;
+          document.getElementById("profileForm").elements.name.value = user.name;
+          document.getElementById("profileForm").elements.email.value = user.email;
+          loadMovies();
+        }
+
+        function showLoggedOut() {
+          currentUser = null;
+          if (pollInterval) clearInterval(pollInterval);
+          clearTimerInterval();
+          activeSession = null;
+          selectedMovie = null;
+          document.getElementById("authPanel").hidden = false;
+          document.getElementById("accountPanel").hidden = true;
+          document.getElementById("guestNotice").hidden = true;
+          document.getElementById("catalogHeading").hidden = true;
+          document.getElementById("movieList").hidden = true;
+          document.getElementById("mainContent").style.display = "none";
+          document.getElementById("checkoutArea").innerHTML = "";
+          document.getElementById("userBadge").hidden = true;
+          document.getElementById("accountToggle").hidden = true;
+          document.getElementById("authToggle").hidden = true;
+          document.getElementById("sessionsToggle").hidden = true;
+          document.getElementById("ticketsToggle").hidden = true;
+          document.getElementById("logoutButton").hidden = true;
+        }
+
+        function showGuestCatalog() {
+          currentUser = null;
+          document.getElementById("authPanel").hidden = true;
+          document.getElementById("accountPanel").hidden = true;
+          document.getElementById("guestNotice").hidden = false;
+          document.getElementById("catalogHeading").hidden = false;
+          document.getElementById("movieList").hidden = false;
+          document.getElementById("authToggle").hidden = false;
+          document.getElementById("mainContent").style.display = selectedMovie ? "flex" : "none";
+          loadMovies();
+        }
+
+        function updateAuthMode() {
+          var registering = authMode === "register";
+          document.getElementById("authTitle").textContent = registering
+            ? "Создание аккаунта"
+            : "Вход в аккаунт";
+          document.getElementById("authNameField").hidden = !registering;
+          document.getElementById("authForm").elements.name.required = registering;
+          document.getElementById("authForm").elements.password.autocomplete =
+            registering ? "new-password" : "current-password";
+          document.getElementById("authSubmit").textContent = registering
+            ? "Зарегистрироваться"
+            : "Войти";
+          document.getElementById("authModeToggle").textContent = registering
+            ? "Уже есть аккаунт"
+            : "Создать аккаунт";
+          document.getElementById("authMessage").textContent = "";
+        }
+
+        document.getElementById("authModeToggle").addEventListener("click", function () {
+          authMode = authMode === "login" ? "register" : "login";
+          updateAuthMode();
+        });
+
+        document.getElementById("guestEntry").addEventListener("click", showGuestCatalog);
+        document.getElementById("authToggle").addEventListener("click", function () {
+          if (activeSession) {
+            showCheckoutStatus("Сначала подтверди или отмени текущую бронь", "error");
+            return;
+          }
+          document.getElementById("authPanel").hidden = false;
+          document.getElementById("guestNotice").hidden = true;
+          document.getElementById("catalogHeading").hidden = true;
+          document.getElementById("movieList").hidden = true;
+          document.getElementById("mainContent").style.display = "none";
+          authMode = "login";
+          updateAuthMode();
+        });
+
+        document.getElementById("authForm").addEventListener("submit", function (event) {
+          event.preventDefault();
+          var form = event.currentTarget;
+          var payload = {
+            email: form.elements.email.value,
+            password: form.elements.password.value,
+          };
+          if (authMode === "register") payload.name = form.elements.name.value;
+          api("POST", "/api/" + authMode, payload)
+            .then(function (data) {
+              form.reset();
+              setAuthenticatedUser(data.user);
+            })
+            .catch(function (err) {
+              document.getElementById("authMessage").textContent = err.message;
+            });
+        });
+
+        document.getElementById("accountToggle").addEventListener("click", function () {
+          var panel = document.getElementById("accountPanel");
+          panel.hidden = !panel.hidden;
+          if (!panel.hidden) {
+            document.getElementById("catalogHeading").hidden = true;
+            document.getElementById("movieList").hidden = true;
+            document.getElementById("mainContent").style.display = "none";
+            document.getElementById("profileForm").elements.name.value = currentUser.name;
+            document.getElementById("profileForm").elements.email.value = currentUser.email;
+          } else {
+            document.getElementById("catalogHeading").hidden = false;
+            document.getElementById("movieList").hidden = false;
+            document.getElementById("mainContent").style.display =
+              selectedMovie ? "flex" : "none";
+          }
+        });
+
+        document.getElementById("sessionsToggle").addEventListener("click", function () {
+          document.getElementById("accountPanel").hidden = true;
+          document.getElementById("catalogHeading").hidden = false;
+          document.getElementById("movieList").hidden = false;
+          document.getElementById("mainContent").style.display = selectedMovie ? "flex" : "none";
+          document.getElementById("catalogHeading").scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        });
+
+        document.getElementById("ticketsToggle").addEventListener("click", function () {
+          document.getElementById("ticketList").textContent = "Загружаем билеты…";
+          document.getElementById("ticketList").hidden = false;
+          document.getElementById("ticketDetail").hidden = true;
+          document.getElementById("ticketDialogTitle").textContent = "Мои билеты";
+          document.getElementById("ticketDialog").showModal();
+          loadTickets();
+        });
+
+        document.getElementById("ticketDialogClose").addEventListener("click", function () {
+          document.getElementById("ticketDialog").close();
+        });
+
+        document.getElementById("ticketDialog").addEventListener("click", function (event) {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        });
+
+        document.getElementById("ticketBack").addEventListener("click", function () {
+          document.getElementById("ticketDetail").hidden = true;
+          document.getElementById("ticketList").hidden = false;
+          document.getElementById("ticketDialogTitle").textContent = "Мои билеты";
+        });
+
+        document.getElementById("profileForm").addEventListener("submit", function (event) {
+          event.preventDefault();
+          var form = event.currentTarget;
+          api("PUT", "/api/me", {
+            name: form.elements.name.value,
+            email: form.elements.email.value,
+            current_password: form.elements.current_password.value,
+            password: form.elements.password.value,
+          })
+            .then(function (user) {
+              currentUser = user;
+              document.getElementById("userBadge").textContent =
+                user.name + " (" + user.email + ")";
+              form.elements.current_password.value = "";
+              form.elements.password.value = "";
+              showProfileMessage("Данные аккаунта сохранены", "success");
+            })
+            .catch(function (err) {
+              showProfileMessage(err.message, "error");
+            });
+        });
+
+        document.getElementById("logoutButton").addEventListener("click", function () {
+          releaseActiveSession().then(function () {
+            return api("POST", "/api/logout");
+          }).then(showLoggedOut).catch(function (err) {
+            showProfileMessage(err.message, "error");
+          });
+        });
+
+        function showProfileMessage(message, type) {
+          var element = document.getElementById("profileMessage");
+          element.textContent = message;
+          element.className = "account-message " + type;
+        }
+
+        function loadTickets() {
+          api("GET", "/api/me/tickets")
+            .then(renderTickets)
+            .catch(function (err) {
+              var list = document.getElementById("ticketList");
+              list.textContent = err.message;
+            });
+        }
+
+        function renderTickets(tickets) {
+          var list = document.getElementById("ticketList");
+          list.innerHTML = "";
+          if (tickets.length === 0) {
+            var empty = document.createElement("div");
+            empty.className = "ticket-empty";
+            empty.textContent = "У тебя пока нет билетов. Выбери фильм и забронируй места — они появятся здесь.";
+            list.appendChild(empty);
+            return;
+          }
+          tickets.forEach(function (ticket) {
+            var movie = movies.find(function (item) {
+              return item.id === ticket.movie_id;
+            });
+            var item = document.createElement("button");
+            item.type = "button";
+            item.className = "ticket-item";
+            var info = document.createElement("span");
+            var title = document.createElement("strong");
+            title.textContent = movie ? movie.title : ticket.movie_id;
+            var seat = document.createElement("span");
+            seat.textContent = "Место " + ticket.seat_id;
+            info.append(title, seat);
+            var arrow = document.createElement("span");
+            arrow.className = "ticket-item-arrow";
+            arrow.setAttribute("aria-hidden", "true");
+            arrow.textContent = "›";
+            item.append(info, arrow);
+            item.addEventListener("click", function () {
+              document.getElementById("ticketList").hidden = true;
+              document.getElementById("ticketDetail").hidden = false;
+              document.getElementById("ticketDialogTitle").textContent = "Твой билет";
+              document.getElementById("ticketMovieTitle").textContent =
+                movie ? movie.title : ticket.movie_id;
+              document.getElementById("ticketSeatLabel").textContent =
+                "Место " + ticket.seat_id;
+            });
+            list.appendChild(item);
           });
         }
 
@@ -437,6 +1944,8 @@
           api("GET", "/movies").then(function (data) {
             movies = data;
             renderMovies();
+          }).catch(function (err) {
+            document.getElementById("authMessage").textContent = err.message;
           });
         }
 
@@ -444,18 +1953,21 @@
           var container = document.getElementById("movieList");
           container.innerHTML = "";
           movies.forEach(function (m) {
-            var card = document.createElement("div");
+            var card = document.createElement("button");
+            card.type = "button";
             card.className =
               "movie-card" +
               (selectedMovie && selectedMovie.id === m.id ? " selected" : "");
             card.innerHTML =
               "<h3>" +
               escapeHtml(m.title) +
-              "</h3><p>" +
+              '</h3><div class="movie-card-meta"><p>' +
               m.rows +
               " рядов &times; " +
               m.seats_per_row +
-              " мест</p>";
+              ' мест</p><p class="movie-card-cta">' +
+              (selectedMovie && selectedMovie.id === m.id ? "Места выбраны" : "Выбрать места →") +
+              "</p></div>";
             card.addEventListener("click", function () {
               selectMovie(m);
             });
@@ -465,23 +1977,31 @@
 
         function releaseActiveSession() {
           if (!activeSession) return Promise.resolve();
-          var sid = activeSession.sessionID;
-          clearTimerInterval();
-          activeSession = null;
-          document.getElementById("checkoutArea").innerHTML = "";
-          return api("DELETE", "/sessions/" + sid, { user_id: userID }).catch(
-            function () {},
-          );
+          var session = activeSession;
+          return api("DELETE", "/sessions/" + session.sessionID).then(function () {
+            if (activeSession === session) {
+              clearTimerInterval();
+              activeSession = null;
+              document.getElementById("checkoutArea").innerHTML = "";
+            }
+          });
         }
 
         function selectMovie(movie) {
-          releaseActiveSession();
-          selectedMovie = movie;
-          renderMovies();
-          document.getElementById("mainContent").style.display = "flex";
-          document.getElementById("checkoutArea").innerHTML = "";
-          fetchSeats();
-          startPolling();
+          releaseActiveSession()
+            .then(function () {
+              selectedMovie = movie;
+              document.getElementById("selectedMovieName").textContent =
+                movie.title;
+              renderMovies();
+              document.getElementById("mainContent").style.display = "flex";
+              document.getElementById("checkoutArea").innerHTML = "";
+              fetchSeats();
+              startPolling();
+            })
+            .catch(function (err) {
+              showCheckoutStatus(err.message, "error");
+            });
         }
 
         // --- Seat grid ---
@@ -492,7 +2012,9 @@
             function (seats) {
               renderGrid(seats);
             },
-          );
+          ).catch(function (err) {
+            showCheckoutStatus(err.message, "error");
+          });
         }
 
         function renderGrid(seatStatuses) {
@@ -521,13 +2043,30 @@
 
               var info = statusMap[seatID];
               if (info) {
+                var isActiveGuestHold =
+                  !currentUser &&
+                  activeSession &&
+                  activeSession.movieID === selectedMovie.id &&
+                  activeSession.seatID === seatID;
                 if (info.confirmed) {
                   btn.classList.add("seat--confirmed");
-                } else if (info.booked && info.user_id === userID) {
+                } else if (info.booked && (info.is_mine || isActiveGuestHold)) {
                   btn.classList.add("seat--held-mine");
                 } else if (info.booked) {
                   btn.classList.add("seat--held-other");
                 }
+                btn.disabled = info.booked;
+                btn.setAttribute(
+                  "aria-label",
+                  "Ряд " + rowLabels[r] + ", место " + s + ", " +
+                    (info.confirmed
+                      ? "занято"
+                      : info.is_mine || isActiveGuestHold
+                        ? "ваша бронь"
+                        : "временно занято"),
+                );
+              } else {
+                btn.setAttribute("aria-label", "Ряд " + rowLabels[r] + ", место " + s + ", свободно");
               }
 
               (function (id) {
@@ -554,7 +2093,6 @@
           api(
             "POST",
             "/movies/" + selectedMovie.id + "/seats/" + seatID + "/hold",
-            { user_id: userID },
           )
             .then(function (data) {
               activeSession = {
@@ -574,14 +2112,25 @@
 
         function confirmSeat() {
           if (!activeSession) return;
-          api("PUT", "/sessions/" + activeSession.sessionID + "/confirm", {
-            user_id: userID,
-          })
+          var contact = {};
+          if (!currentUser) {
+            contact = {
+              name: document.getElementById("guestName").value,
+              email: document.getElementById("guestEmail").value,
+            };
+            if (!document.getElementById("guestContactForm").reportValidity()) return;
+          }
+          api("PUT", "/sessions/" + activeSession.sessionID + "/confirm", contact)
             .then(function () {
               clearTimerInterval();
               activeSession = null;
               fetchSeats();
-              showCheckoutStatus("Забронировано!", "success");
+              showCheckoutStatus(
+                currentUser
+                  ? "Билет забронирован!"
+                  : "Билет оформлен! Войди с этой почтой, чтобы видеть его в аккаунте.",
+                "success",
+              );
             })
             .catch(function (err) {
               showCheckoutStatus(err.message, "error");
@@ -590,9 +2139,7 @@
 
         function releaseSeat() {
           if (!activeSession) return;
-          api("DELETE", "/sessions/" + activeSession.sessionID, {
-            user_id: userID,
-          })
+          api("DELETE", "/sessions/" + activeSession.sessionID)
             .then(function () {
               clearTimerInterval();
               activeSession = null;
@@ -622,10 +2169,21 @@
             activeSession.sessionID.slice(0, 8) +
             "&hellip;</div>" +
             '<div class="timer" id="timer">--:--</div>' +
+            (currentUser
+              ? ""
+              : '<form class="guest-checkout" id="guestContactForm">' +
+                "<p>Продолжай без аккаунта. Укажи email — билеты можно будет найти после входа с этой почтой.</p>" +
+                '<label>Имя<input id="guestName" name="name" autocomplete="name" maxlength="100" required placeholder="Как к тебе обращаться" /></label>' +
+                '<label>Email<input id="guestEmail" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com" /></label>' +
+                "</form>") +
             '<div class="checkout-buttons">' +
-            '<button class="btn btn--confirm" id="btnConfirm">Подтвердить</button>' +
-            '<button class="btn btn--release" id="btnRelease">Отменить</button>' +
-            "</div>" +
+            '<button class="btn btn--confirm" id="btnConfirm">' +
+            (currentUser ? "Подтвердить бронь" : "Забронировать билет") +
+            "</button>" +
+            '<button class="btn btn--release" id="btnRelease">Отменить</button></div>' +
+            (currentUser
+              ? ""
+              : '<p class="guest-checkout-note">Для истории билетов в аккаунте войди или зарегистрируйся с этим email. Проверка почты не используется.</p>') +
             '<div id="checkoutStatus"></div>' +
             "</div>";
           document
@@ -713,7 +2271,7 @@
 
         // --- Init ---
 
-        loadMovies();
+        api("GET", "/api/me").then(setAuthenticatedUser).catch(showLoggedOut);
       })();
     </script>
   </body>

@@ -4,32 +4,47 @@ import (
 	"log"
 	"net/http"
 
+	"cinema_queue/internal/account"
 	"cinema_queue/internal/adapters/redis"
 	"cinema_queue/internal/booking"
 	"cinema_queue/internal/utils"
+	goredis "github.com/redis/go-redis/v9"
 )
 
 func main() {
+	rdb := redis.NewClient("localhost:6379")
+	if err := http.ListenAndServe(":8080", newMux(rdb)); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func newMux(rdb *goredis.Client) *http.ServeMux {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /movies", listMovies)
+	mux.Handle("/", http.FileServer(http.Dir("static")))
 
-	mux.Handle("GET /", http.FileServer(http.Dir("static")))
+	accountHandler := account.NewHandler(account.NewStore(rdb))
+	mux.HandleFunc("POST /api/register", accountHandler.Register)
+	mux.HandleFunc("POST /api/login", accountHandler.Login)
+	mux.HandleFunc("POST /api/logout", accountHandler.Logout)
 
-	store := booking.NewRedisStore(redis.NewClient("localhost:6379"))
+	protectedAPI := http.NewServeMux()
+	protectedAPI.HandleFunc("GET /api/me", accountHandler.Me)
+	protectedAPI.HandleFunc("PUT /api/me", accountHandler.UpdateProfile)
+
+	store := booking.NewRedisStore(rdb)
 	svc := booking.NewService(store)
-
 	bookingHandler := booking.NewHandler(svc)
 
-	mux.HandleFunc("GET /movies/{movieID}/seats", bookingHandler.ListSeats)
-	mux.HandleFunc("POST /movies/{movieID}/seats/{seatID}/hold", bookingHandler.HoldSeat)
+	protectedAPI.HandleFunc("GET /api/me/tickets", bookingHandler.ListMyTickets)
+	mux.Handle("/api/", accountHandler.RequireAuth(protectedAPI))
+	mux.Handle("GET /movies/{movieID}/seats", accountHandler.OptionalAuth(http.HandlerFunc(bookingHandler.ListSeats)))
+	mux.Handle("POST /movies/{movieID}/seats/{seatID}/hold", accountHandler.OptionalAuth(http.HandlerFunc(bookingHandler.HoldSeat)))
+	mux.Handle("PUT /sessions/{sessionID}/confirm", accountHandler.OptionalAuth(http.HandlerFunc(bookingHandler.ConfirmSession)))
+	mux.Handle("DELETE /sessions/{sessionID}", accountHandler.OptionalAuth(http.HandlerFunc(bookingHandler.ReleaseSession)))
 
-	mux.HandleFunc("PUT /sessions/{sessionID}/confirm", bookingHandler.ConfirmSession)
-	mux.HandleFunc("DELETE /sessions/{sessionID}", bookingHandler.ReleaseSession)
-
-	if err := http.ListenAndServe(":8080", mux); err != nil {
-		log.Fatal(err)
-	}
+	return mux
 }
 
 var movies = []movieResponse{
