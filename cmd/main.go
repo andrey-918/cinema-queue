@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os" // Добавлен для чтения переменных окружения
 
 	"cinema_queue/internal/account"
 	"cinema_queue/internal/adapters/redis"
@@ -12,7 +13,13 @@ import (
 )
 
 func main() {
-	rdb := redis.NewClient("localhost:6379")
+	// Читаем адрес Redis из переменной окружения (для Docker)
+	redisAddr := os.Getenv("REDIS_ADDR")
+	if redisAddr == "" {
+		redisAddr = "localhost:6379" // Запасной вариант для локального запуска
+	}
+	rdb := redis.NewClient(redisAddr)
+	
 	if err := http.ListenAndServe(":8080", newMux(rdb)); err != nil {
 		log.Fatal(err)
 	}
@@ -21,28 +28,31 @@ func main() {
 func newMux(rdb *goredis.Client) *http.ServeMux {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /movies", listMovies)
-	mux.Handle("/", http.FileServer(http.Dir("static")))
+	// ВСЕ ПУТИ ТЕПЕРЬ НАЧИНАЮТСЯ С /cinema-queue
+	mux.HandleFunc("GET /cinema-queue/movies", listMovies)
+	
+	// Раздача статики с обрезкой префикса (чтобы искал файлы в папке static)
+	mux.Handle("/cinema-queue/", http.StripPrefix("/cinema-queue/", http.FileServer(http.Dir("static"))))
 
 	accountHandler := account.NewHandler(account.NewStore(rdb))
-	mux.HandleFunc("POST /api/register", accountHandler.Register)
-	mux.HandleFunc("POST /api/login", accountHandler.Login)
-	mux.HandleFunc("POST /api/logout", accountHandler.Logout)
+	mux.HandleFunc("POST /cinema-queue/api/register", accountHandler.Register)
+	mux.HandleFunc("POST /cinema-queue/api/login", accountHandler.Login)
+	mux.HandleFunc("POST /cinema-queue/api/logout", accountHandler.Logout)
 
 	protectedAPI := http.NewServeMux()
-	protectedAPI.HandleFunc("GET /api/me", accountHandler.Me)
-	protectedAPI.HandleFunc("PUT /api/me", accountHandler.UpdateProfile)
+	protectedAPI.HandleFunc("GET /cinema-queue/api/me", accountHandler.Me)
+	protectedAPI.HandleFunc("PUT /cinema-queue/api/me", accountHandler.UpdateProfile)
 
 	store := booking.NewRedisStore(rdb)
 	svc := booking.NewService(store)
 	bookingHandler := booking.NewHandler(svc)
 
-	protectedAPI.HandleFunc("GET /api/me/tickets", bookingHandler.ListMyTickets)
-	mux.Handle("/api/", accountHandler.RequireAuth(protectedAPI))
-	mux.Handle("GET /movies/{movieID}/seats", accountHandler.OptionalAuth(http.HandlerFunc(bookingHandler.ListSeats)))
-	mux.Handle("POST /movies/{movieID}/seats/{seatID}/hold", accountHandler.OptionalAuth(http.HandlerFunc(bookingHandler.HoldSeat)))
-	mux.Handle("PUT /sessions/{sessionID}/confirm", accountHandler.OptionalAuth(http.HandlerFunc(bookingHandler.ConfirmSession)))
-	mux.Handle("DELETE /sessions/{sessionID}", accountHandler.OptionalAuth(http.HandlerFunc(bookingHandler.ReleaseSession)))
+	protectedAPI.HandleFunc("GET /cinema-queue/api/me/tickets", bookingHandler.ListMyTickets)
+	mux.Handle("/cinema-queue/api/", accountHandler.RequireAuth(protectedAPI))
+	mux.Handle("GET /cinema-queue/movies/{movieID}/seats", accountHandler.OptionalAuth(http.HandlerFunc(bookingHandler.ListSeats)))
+	mux.Handle("POST /cinema-queue/movies/{movieID}/seats/{seatID}/hold", accountHandler.OptionalAuth(http.HandlerFunc(bookingHandler.HoldSeat)))
+	mux.Handle("PUT /cinema-queue/sessions/{sessionID}/confirm", accountHandler.OptionalAuth(http.HandlerFunc(bookingHandler.ConfirmSession)))
+	mux.Handle("DELETE /cinema-queue/sessions/{sessionID}", accountHandler.OptionalAuth(http.HandlerFunc(bookingHandler.ReleaseSession)))
 
 	return mux
 }
